@@ -7,7 +7,7 @@
 
 ## Scenario
 
-The forest works. Now it needs content. HR sent a list of 20 employees in Seattle and London. IT wants the helpdesk to reset Sales passwords without being Domain Admins. And the web team runs a service under an account whose password hasn't changed since 2019.
+The forest works. Now it needs content. HR sent a list of 20 employees in Casablanca and Paris. IT wants the helpdesk to reset Sales passwords without being Domain Admins. And the web team runs a service under an account whose password hasn't changed since 2019.
 
 Let's fix all of that, the way you'd do it at a customer.
 
@@ -53,7 +53,7 @@ A normal service account has a password that a human set and nobody rotates. A *
 $root = "OU=Contoso,DC=contoso,DC=com"
 "IT","Sales","Marketing","Servers","Workstations","Groups","Service Accounts" |
     ForEach-Object { New-ADOrganizationalUnit -Name $_ -Path $root }
-New-ADOrganizationalUnit -Name London -Path "OU=Sales,$root"
+New-ADOrganizationalUnit -Name Paris -Path "OU=Sales,$root"
 Get-ADOrganizationalUnit -Filter * | Select-Object DistinguishedName
 ```
 
@@ -213,17 +213,17 @@ Question: Ada wasn't given any permission directly. Why could she write? Because
    Set-ADUser efischer -ChangePasswordAtLogon $true
    ```
 
-### Task 3: Bulk move and disable the London sales team
+### Task 3: Bulk move and disable the Paris sales team
 
-Contoso is reorganizing London Sales. Their accounts go into the **Sales\London** OU, disabled until their new managers approve them.
+Contoso is reorganizing Paris Sales. Their accounts go into the **Sales\Paris** OU, disabled until their new managers approve them.
 
-1. In ADAC, select **contoso (local)**. In the search box at the top, select **Add criteria** > **City** > **is** `London`. Also add **Department** **is** `Sales`.
-2. Select all results (Ctrl+A). Right-click > **Move** > **Contoso** > **Sales** > **London** > **OK**.
+1. In ADAC, select **contoso (local)**. In the search box at the top, select **Add criteria** > **City** > **is** `Paris`. Also add **Department** **is** `Sales`.
+2. Select all results (Ctrl+A). Right-click > **Move** > **Contoso** > **Sales** > **Paris** > **OK**.
 3. With the four users still selected, right-click > **Disable**.
 4. Check:
 
    ```powershell
-   Get-ADUser -Filter * -SearchBase "OU=London,OU=Sales,OU=Contoso,DC=contoso,DC=com" |
+   Get-ADUser -Filter * -SearchBase "OU=Paris,OU=Sales,OU=Contoso,DC=contoso,DC=com" |
        Format-Table Name, Enabled
    ```
 
@@ -232,7 +232,7 @@ Contoso is reorganizing London Sales. Their accounts go into the **Sales\London*
 The managers approved. Re-enable the accounts, all at once, and make each user pick a new password:
 
 ```powershell
-Get-ADUser -Filter * -SearchBase "OU=London,OU=Sales,OU=Contoso,DC=contoso,DC=com" |
+Get-ADUser -Filter * -SearchBase "OU=Paris,OU=Sales,OU=Contoso,DC=contoso,DC=com" |
     ForEach-Object {
         Enable-ADAccount $_
         Set-ADUser $_ -ChangePasswordAtLogon $true
@@ -275,7 +275,7 @@ Get-ADUser -Filter * -SearchBase "OU=London,OU=Sales,OU=Contoso,DC=contoso,DC=co
    Set-ADAccountPassword nokafor -Reset -NewPassword (Read-Host -AsSecureString)
    ```
 
-Question: did the London users (in **Sales\London**) inherit the delegation? Try `cdumas`. Yes: permissions set on an OU flow down to child OUs.
+Question: did the Paris users (in **Sales\Paris**) inherit the delegation? Try `cdumas`. Yes: permissions set on an OU flow down to child OUs.
 
 > **🎓 Instructor notes**
 >
@@ -403,7 +403,7 @@ New-ADServiceAccount -Name gmsaWeb -DNSHostName gmsaWeb.contoso.com `
 ## Check yourself
 
 - [ ] The Contoso OU tree exists; SEA-SVR1 is in **Servers**, SEA-CL1 in **Workstations**
-- [ ] 20 users in their department OUs, London Sales users in **Sales\London**, enabled
+- [ ] 20 users in their department OUs, Paris Sales users in **Sales\Paris**, enabled
 - [ ] Ada can write to `\\SEA-SVR1\Sales`; Grace can only read
 - [ ] Liam (helpdesk) can reset Sales passwords but not IT passwords
 - [ ] The **WebReport** task writes `contoso\gmsaweb$`

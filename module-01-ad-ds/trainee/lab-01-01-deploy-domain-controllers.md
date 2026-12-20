@@ -27,7 +27,7 @@ A **domain** is an administrative and replication unit: every DC in it holds a f
 First you install the AD DS **binaries** (the role). Then you **promote** the server: this creates the database (`Ntds.dit`), the `SYSVOL` share and the DNS records.
 
 **Logical vs physical?**
-Domains, OUs and the forest are **logical**: they follow how you manage things. **Sites** and **subnets** are **physical**: they follow your network. A user in London should sign in against a DC in London, not across the WAN.
+Domains, OUs and the forest are **logical**: they follow how you manage things. **Sites** and **subnets** are **physical**: they follow your network. A user in Paris should sign in against a DC in Paris, not across the WAN.
 
 ## Exercise 1: Create the contoso.com forest
 
@@ -162,31 +162,31 @@ Question: in which container did SEA-SVR1 and SEA-CL1 land? In **CN=Computers**.
 
 ## Exercise 3: Sites and subnets
 
-Contoso is opening a branch in **London** on the network 172.16.20.0/24.
+Contoso is opening a branch in **Paris** on the network 172.16.20.0/24.
 
-### Task 1: Rename the default site and map the Seattle subnet
+### Task 1: Rename the default site and map the Casablanca subnet
 
 1. On SEA-DC1, open **Active Directory Sites and Services**.
-2. Expand **Sites**. Right-click **Default-First-Site-Name** > **Rename** > `Seattle`.
-3. Right-click **Subnets** > **New Subnet**. Prefix `172.16.10.0/24`, site **Seattle**, **OK**.
+2. Expand **Sites**. Right-click **Default-First-Site-Name** > **Rename** > `Casablanca`.
+3. Right-click **Subnets** > **New Subnet**. Prefix `172.16.10.0/24`, site **Casablanca**, **OK**.
 
-### Task 2: Create the London site with PowerShell
+### Task 2: Create the Paris site with PowerShell
 
 ```powershell
-New-ADReplicationSite -Name London
-New-ADReplicationSubnet -Name 172.16.20.0/24 -Site London
-New-ADReplicationSiteLink -Name "Seattle-London" -SitesIncluded Seattle, London `
+New-ADReplicationSite -Name Paris
+New-ADReplicationSubnet -Name 172.16.20.0/24 -Site Paris
+New-ADReplicationSiteLink -Name "Casablanca-Paris" -SitesIncluded Casablanca, Paris `
   -Cost 100 -ReplicationFrequencyInMinutes 15 -InterSiteTransportProtocol IP
 Get-ADReplicationSite -Filter * | Select-Object Name
 ```
 
-Refresh the console. London appears with its subnet and the new site link under **Inter-Site Transports** > **IP**.
+Refresh the console. Paris appears with its subnet and the new site link under **Inter-Site Transports** > **IP**.
 
 Question: why does a site link have a **cost**? When several paths exist between sites, replication and DC location prefer the **lowest total cost**. A fast fibre link gets a low cost; a backup VPN gets a high one.
 
-### Task 3: Move SEA-DC2 to London and back
+### Task 3: Move SEA-DC2 to Paris and back
 
-1. In **Sites and Services**, expand **Seattle** > **Servers**. Right-click **SEA-DC2** > **Move** > **London** > **OK**.
+1. In **Sites and Services**, expand **Casablanca** > **Servers**. Right-click **SEA-DC2** > **Move** > **Paris** > **OK**.
 2. On SEA-DC2, run:
 
    ```powershell
@@ -195,12 +195,12 @@ Question: why does a site link have a **cost**? When several paths exist between
    repadmin /showrepl SEA-DC2
    ```
 
-   `nltest` answers **London**. `repadmin` now shows replication from SEA-DC1 coming through the **inter-site** topology.
+   `nltest` answers **Paris**. `repadmin` now shows replication from SEA-DC1 coming through the **inter-site** topology.
 
 3. In the field, you would also give SEA-DC2 an IP in 172.16.20.0/24. Our lab has only one network, so move it back:
 
    ```powershell
-   Move-ADDirectoryServer -Identity SEA-DC2 -Site Seattle
+   Move-ADDirectoryServer -Identity SEA-DC2 -Site Casablanca
    ```
 
 ## Exercise 4: Operations masters (FSMO roles)
@@ -261,25 +261,25 @@ netdom query fsmo
 
 A **read-only DC (RODC)** suits a branch with weak physical security. Its database is read-only and caches only the passwords you allow.
 
-Pre-create the account for a future RODC in London, without building it:
+Pre-create the account for a future RODC in Paris, without building it:
 
 ```powershell
-Add-ADDSReadOnlyDomainControllerAccount -DomainControllerAccountName LON-RODC1 `
-  -DomainName contoso.com -SiteName London
+Add-ADDSReadOnlyDomainControllerAccount -DomainControllerAccountName PAR-RODC1 `
+  -DomainName contoso.com -SiteName Paris
 Get-ADDomainController -Filter { IsReadOnly -eq $true } | Select-Object Name, Site
 ```
 
-Open **Active Directory Users and Computers** > **Domain Controllers** > **LON-RODC1** (unoccupied DC account) > **Properties** > **Password Replication Policy**. Note the default **Allowed** and **Denied RODC Password Replication Group** entries.
+Open **Active Directory Users and Computers** > **Domain Controllers** > **PAR-RODC1** (unoccupied DC account) > **Properties** > **Password Replication Policy**. Note the default **Allowed** and **Denied RODC Password Replication Group** entries.
 
-Clean up: delete the LON-RODC1 account from the **Domain Controllers** OU.
+Clean up: delete the PAR-RODC1 account from the **Domain Controllers** OU.
 
 ## Check yourself
 
 - [ ] `Get-ADForest` shows **Windows2025Forest** and two global catalogs
 - [ ] `repadmin /replsummary` shows 0 failures
 - [ ] SEA-SVR1 and SEA-CL1 are domain members
-- [ ] Sites **Seattle** and **London** exist with their subnets and a site link
-- [ ] SEA-DC2 is back in Seattle
+- [ ] Sites **Casablanca** and **Paris** exist with their subnets and a site link
+- [ ] SEA-DC2 is back in Casablanca
 - [ ] All five FSMO roles are on SEA-DC1
 
 ## Key takeaway

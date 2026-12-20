@@ -1,21 +1,21 @@
 FirstName,LastName,SamAccountName,Department,City,Title
-Ada,Baker,abaker,Sales,Seattle,Account Manager
-Ben,Carter,bcarter,Sales,Seattle,Sales Rep
-Chloe,Dumas,cdumas,Sales,London,Sales Rep
-Daniel,Evans,devans,Sales,London,Sales Manager
-Emma,Fischer,efischer,Sales,Seattle,Sales Rep
-Farid,Ghali,fghali,Sales,London,Sales Rep
-Grace,Hall,ghall,Marketing,Seattle,Marketing Lead
-Hugo,Ibarra,hibarra,Marketing,London,Designer
-Ines,Jansen,ijansen,Marketing,Seattle,Content Writer
-Jack,Kim,jkim,Marketing,London,Event Manager
-Karima,Lahlou,klahlou,IT,Seattle,IT Manager
-Liam,Moreau,lmoreau,IT,Seattle,Helpdesk Technician
-Maya,Nowak,mnowak,IT,London,Helpdesk Technician
-Noah,Okafor,nokafor,IT,Seattle,Systems Engineer
-Olivia,Petit,opetit,IT,London,Network Engineer
-Paul,Quinn,pquinn,Sales,Seattle,Sales Rep
-Rania,Saidi,rsaidi,Marketing,Seattle,Marketing Analyst
-Sam,Tanaka,stanaka,Sales,London,Account Manager
-Tina,Ulrich,tulrich,IT,Seattle,Security Analyst
-Victor,Weber,vweber,Marketing,London,Brand Manager
+Ada,Baker,abaker,Sales,Casablanca,Account Manager
+Ben,Carter,bcarter,Sales,Casablanca,Sales Rep
+Chloe,Dumas,cdumas,Sales,Paris,Sales Rep
+Daniel,Evans,devans,Sales,Paris,Sales Manager
+Emma,Fischer,efischer,Sales,Casablanca,Sales Rep
+Farid,Ghali,fghali,Sales,Paris,Sales Rep
+Grace,Hall,ghall,Marketing,Casablanca,Marketing Lead
+Hugo,Ibarra,hibarra,Marketing,Paris,Designer
+Ines,Jansen,ijansen,Marketing,Casablanca,Content Writer
+Jack,Kim,jkim,Marketing,Paris,Event Manager
+Karima,Lahlou,klahlou,IT,Casablanca,IT Manager
+Liam,Moreau,lmoreau,IT,Casablanca,Helpdesk Technician
+Maya,Nowak,mnowak,IT,Paris,Helpdesk Technician
+Noah,Okafor,nokafor,IT,Casablanca,Systems Engineer
+Olivia,Petit,opetit,IT,Paris,Network Engineer
+Paul,Quinn,pquinn,Sales,Casablanca,Sales Rep
+Rania,Saidi,rsaidi,Marketing,Casablanca,Marketing Analyst
+Sam,Tanaka,stanaka,Sales,Paris,Account Manager
+Tina,Ulrich,tulrich,IT,Casablanca,Security Analyst
+Victor,Weber,vweber,Marketing,Paris,Brand Manager
