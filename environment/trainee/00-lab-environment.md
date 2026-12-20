@@ -17,16 +17,16 @@ Here's the big picture. Your pod VM is a Hyper-V host **inside** a Hyper-V host.
 Dell R740 (physical host)
 └── WS25-VMnn  (your pod VM, Windows Server 2025, Hyper-V role)
     └── Internal switch "AZ802" + NAT  172.16.10.0/24, gateway 172.16.10.1
-        ├── SEA-DC1   172.16.10.10   first domain controller of contoso.com
-        ├── SEA-DC2   172.16.10.11   second domain controller
-        ├── SEA-SVR1  172.16.10.21   member server
-        ├── SEA-CL1   172.16.10.50   "client" computer
+        ├── CAS-DC1   172.16.10.10   first domain controller of contoso.com
+        ├── CAS-DC2   172.16.10.11   second domain controller
+        ├── CAS-SVR1  172.16.10.21   member server
+        ├── CAS-CL1   172.16.10.50   "client" computer
         └── ADT-DC1   172.16.10.40   second forest adatum.com (Lab 01-05 only)
 ```
 
 Why a NAT? The nested VMs live on a private network. The NAT lets them reach the Internet through your pod, but nothing outside can reach them. Your lab can't break anyone else's lab.
 
-Why is SEA-CL1 a server and not Windows 11? One ISO, less RAM, and every Group Policy test in this course works the same on it. In the field, your clients run Windows 11; the GPO mechanics are identical.
+Why is CAS-CL1 a server and not Windows 11? One ISO, less RAM, and every Group Policy test in this course works the same on it. In the field, your clients run Windows 11; the GPO mechanics are identical.
 
 ## Exercise 1: Get the Windows Server 2025 ISO
 
@@ -63,9 +63,9 @@ Why differencing disks? Each VM only stores what's **different** from the templa
 
 ## Exercise 3: Check your VMs
 
-1. In the pod, open **Hyper-V Manager**. You see SEA-DC1, SEA-DC2, SEA-SVR1 and SEA-CL1, all **Running**.
-2. Double-click **SEA-DC1** and sign in as `Administrator` with your lab password.
-3. In PowerShell on SEA-DC1, run:
+1. In the pod, open **Hyper-V Manager**. You see CAS-DC1, CAS-DC2, CAS-SVR1 and CAS-CL1, all **Running**.
+2. Double-click **CAS-DC1** and sign in as `Administrator` with your lab password.
+3. In PowerShell on CAS-DC1, run:
 
    ```powershell
    Get-NetIPConfiguration
@@ -75,9 +75,9 @@ Why differencing disks? Each VM only stores what's **different** from the templa
 
    You should see the IP **172.16.10.10**, a reply from the gateway, and an answer from the Internet.
 
-4. Repeat the IP check on SEA-DC2, SEA-SVR1 and SEA-CL1.
+4. Repeat the IP check on CAS-DC2, CAS-SVR1 and CAS-CL1.
 
-Question: why does `Resolve-DnsName learn.microsoft.com` without `-Server` fail on SEA-DC1 right now? Because its DNS server is itself (172.16.10.10), and the DNS role isn't installed yet. You'll fix that in Lab 01-01 when it becomes a domain controller.
+Question: why does `Resolve-DnsName learn.microsoft.com` without `-Server` fail on CAS-DC1 right now? Because its DNS server is itself (172.16.10.10), and the DNS role isn't installed yet. You'll fix that in Lab 01-01 when it becomes a domain controller.
 
 ## Check yourself
 

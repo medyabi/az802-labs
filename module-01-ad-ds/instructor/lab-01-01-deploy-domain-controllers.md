@@ -1,7 +1,7 @@
 # Lab 01-01: Deploy and manage AD DS domain controllers (instructor version)
 
 **Time:** 60 minutes
-**VMs:** SEA-DC1, SEA-DC2, SEA-SVR1, SEA-CL1
+**VMs:** CAS-DC1, CAS-DC2, CAS-SVR1, CAS-CL1
 **Sign in as:** `Administrator` with your lab password (then `CONTOSO\Administrator` once the domain exists)
 
 ## Scenario
@@ -41,16 +41,16 @@ Domains, OUs and the forest are **logical**: they follow how you manage things. 
 
 ## Exercise 1: Create the contoso.com forest
 
-### Task 1: Install the AD DS role on SEA-DC1
+### Task 1: Install the AD DS role on CAS-DC1
 
-1. Sign in to **SEA-DC1**.
+1. Sign in to **CAS-DC1**.
 2. In **Server Manager**, select **Manage** > **Add Roles and Features**.
 3. Select **Next** until **Server Roles**. Select **Active Directory Domain Services**, then **Add Features**.
 4. Select **Next** until **Confirmation**, then **Install**. Don't close the wizard.
 
-Question: is SEA-DC1 a domain controller now? **No.** You only copied the binaries. Nothing is promoted yet.
+Question: is CAS-DC1 a domain controller now? **No.** You only copied the binaries. Nothing is promoted yet.
 
-### Task 2: Promote SEA-DC1
+### Task 2: Promote CAS-DC1
 
 1. When the installation finishes, select **Promote this server to a domain controller**.
 2. On **Deployment Configuration**, select **Add a new forest**. Root domain name: `contoso.com`. Select **Next**.
@@ -62,7 +62,7 @@ Question: is SEA-DC1 a domain controller now? **No.** You only copied the binari
 4. On **DNS Options**, ignore the delegation warning and select **Next**. (There's no parent `com` zone you control.)
 5. Keep the NetBIOS name **CONTOSO**.
 6. On **Paths**, note the defaults: `C:\Windows\NTDS` and `C:\Windows\SYSVOL`.
-7. On **Review Options**, select **View script**. This is the PowerShell the wizard runs. Keep it open in Notepad: you'll use the same cmdlets for SEA-DC2.
+7. On **Review Options**, select **View script**. This is the PowerShell the wizard runs. Keep it open in Notepad: you'll use the same cmdlets for CAS-DC2.
 8. Select **Next**, wait for the prerequisite check, then **Install**. The server restarts.
 
 > **🎓 Instructor notes**
@@ -80,7 +80,7 @@ Question: is SEA-DC1 a domain controller now? **No.** You only copied the binari
 
 ### Task 3: Explore the new domain
 
-1. Sign in to SEA-DC1 as **CONTOSO\Administrator**.
+1. Sign in to CAS-DC1 as **CONTOSO\Administrator**.
 2. Open PowerShell and run:
 
    ```powershell
@@ -113,7 +113,7 @@ Question: is SEA-DC1 a domain controller now? **No.** You only copied the binari
 
 > **🎓 Instructor notes**
 >
-> **Answers.** SEA-DC1 holds all five roles (first DC of the forest). `ntds.dit` is the database; the `.log`/`.jrs` files are transaction logs. The SRV record says "for LDAP in contoso.com, talk to sea-dc1.contoso.com on port 389": that's how clients **find** DCs. No SRV records, no domain sign-in.
+> **Answers.** CAS-DC1 holds all five roles (first DC of the forest). `ntds.dit` is the database; the `.log`/`.jrs` files are transaction logs. The SRV record says "for LDAP in contoso.com, talk to cas-dc1.contoso.com on port 389": that's how clients **find** DCs. No SRV records, no domain sign-in.
 >
 > **Why not enable 32k pages now?** It's forest-wide and **can't be undone**, and old 8k backups become unusable. In the field, enable it only after every DC is Windows Server 2025, replication is healthy, and you have verified that the backup software supports it.
 
@@ -121,10 +121,10 @@ Question: is SEA-DC1 a domain controller now? **No.** You only copied the binari
 
 One DC is a single point of failure. Microsoft's guidance: **at least two DCs per domain**, and usually two per site.
 
-### Task 1: Promote SEA-DC2 with PowerShell
+### Task 1: Promote CAS-DC2 with PowerShell
 
-1. Sign in to **SEA-DC2** as the local `Administrator`.
-2. Its DNS server is already 172.16.10.10 (SEA-DC1). Check that it can find the domain:
+1. Sign in to **CAS-DC2** as the local `Administrator`.
+2. Its DNS server is already 172.16.10.10 (CAS-DC1). Check that it can find the domain:
 
    ```powershell
    Resolve-DnsName contoso.com
@@ -142,35 +142,35 @@ One DC is a single point of failure. Microsoft's guidance: **at least two DCs pe
 
 ### Task 2: Check replication
 
-1. Sign in to SEA-DC2 as **CONTOSO\Administrator**.
+1. Sign in to CAS-DC2 as **CONTOSO\Administrator**.
 2. Set each DC to use the other one as its first DNS server, and itself second:
 
    ```powershell
-   # on SEA-DC2
+   # on CAS-DC2
    Set-DnsClientServerAddress -InterfaceAlias Lab -ServerAddresses 172.16.10.10, 127.0.0.1
    ```
 
    ```powershell
-   # on SEA-DC1
+   # on CAS-DC1
    Set-DnsClientServerAddress -InterfaceAlias Lab -ServerAddresses 172.16.10.11, 127.0.0.1
    ```
 
-3. On SEA-DC1, run:
+3. On CAS-DC1, run:
 
    ```powershell
    repadmin /replsummary
-   repadmin /showrepl SEA-DC2
+   repadmin /showrepl CAS-DC2
    ```
 
-   You want **0 failures**. `/showrepl` lists each **naming context** (partition) replicated from SEA-DC1: domain, configuration, schema, and the two DNS application partitions.
+   You want **0 failures**. `/showrepl` lists each **naming context** (partition) replicated from CAS-DC1: domain, configuration, schema, and the two DNS application partitions.
 
-4. Prove it works. On SEA-DC1, create a test user:
+4. Prove it works. On CAS-DC1, create a test user:
 
    ```powershell
    New-ADUser -Name ReplTest -Enabled $false
    ```
 
-   On SEA-DC2, run `Get-ADUser ReplTest`. It appears within seconds. Delete it: `Remove-ADUser ReplTest -Confirm:$false`.
+   On CAS-DC2, run `Get-ADUser ReplTest`. It appears within seconds. Delete it: `Remove-ADUser ReplTest -Confirm:$false`.
 
 > **🎓 Instructor notes**
 >
@@ -180,20 +180,20 @@ One DC is a single point of failure. Microsoft's guidance: **at least two DCs pe
 
 ### Task 3: Join the member computers
 
-1. On **SEA-SVR1**, run:
+1. On **CAS-SVR1**, run:
 
    ```powershell
    Add-Computer -DomainName contoso.com -Credential (Get-Credential CONTOSO\Administrator) -Restart
    ```
 
-2. Do the same on **SEA-CL1**.
-3. On SEA-DC1, check:
+2. Do the same on **CAS-CL1**.
+3. On CAS-DC1, check:
 
    ```powershell
    Get-ADComputer -Filter * | Select-Object Name, DistinguishedName
    ```
 
-Question: in which container did SEA-SVR1 and SEA-CL1 land? In **CN=Computers**. Remember this: it's a **container**, not an OU. You can't link a GPO to it. You'll fix that in Lab 01-02.
+Question: in which container did CAS-SVR1 and CAS-CL1 land? In **CN=Computers**. Remember this: it's a **container**, not an OU. You can't link a GPO to it. You'll fix that in Lab 01-02.
 
 ## Exercise 3: Sites and subnets
 
@@ -201,7 +201,7 @@ Contoso is opening a branch in **Paris** on the network 172.16.20.0/24.
 
 ### Task 1: Rename the default site and map the Casablanca subnet
 
-1. On SEA-DC1, open **Active Directory Sites and Services**.
+1. On CAS-DC1, open **Active Directory Sites and Services**.
 2. Expand **Sites**. Right-click **Default-First-Site-Name** > **Rename** > `Casablanca`.
 3. Right-click **Subnets** > **New Subnet**. Prefix `172.16.10.0/24`, site **Casablanca**, **OK**.
 
@@ -219,23 +219,23 @@ Refresh the console. Paris appears with its subnet and the new site link under *
 
 Question: why does a site link have a **cost**? When several paths exist between sites, replication and DC location prefer the **lowest total cost**. A fast fibre link gets a low cost; a backup VPN gets a high one.
 
-### Task 3: Move SEA-DC2 to Paris and back
+### Task 3: Move CAS-DC2 to Paris and back
 
-1. In **Sites and Services**, expand **Casablanca** > **Servers**. Right-click **SEA-DC2** > **Move** > **Paris** > **OK**.
-2. On SEA-DC2, run:
+1. In **Sites and Services**, expand **Casablanca** > **Servers**. Right-click **CAS-DC2** > **Move** > **Paris** > **OK**.
+2. On CAS-DC2, run:
 
    ```powershell
    Restart-Service Netlogon
    nltest /dsgetsite
-   repadmin /showrepl SEA-DC2
+   repadmin /showrepl CAS-DC2
    ```
 
-   `nltest` answers **Paris**. `repadmin` now shows replication from SEA-DC1 coming through the **inter-site** topology.
+   `nltest` answers **Paris**. `repadmin` now shows replication from CAS-DC1 coming through the **inter-site** topology.
 
-3. In the field, you would also give SEA-DC2 an IP in 172.16.20.0/24. Our lab has only one network, so move it back:
+3. In the field, you would also give CAS-DC2 an IP in 172.16.20.0/24. Our lab has only one network, so move it back:
 
    ```powershell
-   Move-ADDirectoryServer -Identity SEA-DC2 -Site Casablanca
+   Move-ADDirectoryServer -Identity CAS-DC2 -Site Casablanca
    ```
 
 > **🎓 Instructor notes**
@@ -258,30 +258,30 @@ Most of AD is **multi-master**: any DC accepts changes. Five jobs can't be share
 
 ### Task 1: Find the role holders
 
-On SEA-DC1:
+On CAS-DC1:
 
 ```powershell
 netdom query fsmo
 ```
 
-All five are on SEA-DC1.
+All five are on CAS-DC1.
 
-### Task 2: Transfer roles to SEA-DC2
+### Task 2: Transfer roles to CAS-DC2
 
 1. Transfer the **RID master** and **PDC emulator** with PowerShell:
 
    ```powershell
-   Move-ADDirectoryServerOperationsMasterRole -Identity SEA-DC2 `
+   Move-ADDirectoryServerOperationsMasterRole -Identity CAS-DC2 `
      -OperationMasterRole RIDMaster, PDCEmulator -Confirm:$false
    ```
 
 2. Transfer the **Infrastructure master** with the GUI:
    1. Open **Active Directory Users and Computers**.
-   2. Right-click **contoso.com** > **Change Domain Controller** > select **SEA-DC2** > **OK**.
+   2. Right-click **contoso.com** > **Change Domain Controller** > select **CAS-DC2** > **OK**.
    3. Right-click **contoso.com** > **Operations Masters** > **Infrastructure** tab > **Change** > **Yes**.
 
-3. Run `netdom query fsmo` again. Three roles are now on SEA-DC2.
-4. On **SEA-SVR1**, run `w32tm /query /source`. Wait a minute and run it again (or run `w32tm /resync`). Which DC does the domain time hierarchy end at? The **PDC emulator**.
+3. Run `netdom query fsmo` again. Three roles are now on CAS-DC2.
+4. On **CAS-SVR1**, run `w32tm /query /source`. Wait a minute and run it again (or run `w32tm /resync`). Which DC does the domain time hierarchy end at? The **PDC emulator**.
 
 > **🎓 Instructor notes**
 >
@@ -295,10 +295,10 @@ You **transfer** a role when both DCs are online: a clean handover.
 
 You **seize** a role only when the holder is **dead for good**. The command is the same with `-Force`, or `ntdsutil` > `roles` > `seize`. After a seize, the old DC must **never** come back online. Rebuild it.
 
-Don't seize anything in this lab. Instead, move every role back to SEA-DC1 with one command:
+Don't seize anything in this lab. Instead, move every role back to CAS-DC1 with one command:
 
 ```powershell
-Move-ADDirectoryServerOperationsMasterRole -Identity SEA-DC1 `
+Move-ADDirectoryServerOperationsMasterRole -Identity CAS-DC1 `
   -OperationMasterRole SchemaMaster, DomainNamingMaster, RIDMaster, PDCEmulator, InfrastructureMaster `
   -Confirm:$false
 netdom query fsmo
@@ -332,10 +332,10 @@ Clean up: delete the PAR-RODC1 account from the **Domain Controllers** OU.
 
 - [ ] `Get-ADForest` shows **Windows2025Forest** and two global catalogs
 - [ ] `repadmin /replsummary` shows 0 failures
-- [ ] SEA-SVR1 and SEA-CL1 are domain members
+- [ ] CAS-SVR1 and CAS-CL1 are domain members
 - [ ] Sites **Casablanca** and **Paris** exist with their subnets and a site link
-- [ ] SEA-DC2 is back in Casablanca
-- [ ] All five FSMO roles are on SEA-DC1
+- [ ] CAS-DC2 is back in Casablanca
+- [ ] All five FSMO roles are on CAS-DC1
 
 > **🎓 Instructor notes**
 >

@@ -13,10 +13,10 @@
                           then static IP and DNS through PowerShell Direct.
 
     Default VMs (Module 1):
-        SEA-DC1   172.16.10.10   future first DC of contoso.com
-        SEA-DC2   172.16.10.11   future second DC of contoso.com
-        SEA-SVR1  172.16.10.21   member server (file server, gMSA, GPO tests)
-        SEA-CL1   172.16.10.50   "client" (Windows Server Desktop Experience, stands in for Windows 11)
+        CAS-DC1   172.16.10.10   future first DC of contoso.com
+        CAS-DC2   172.16.10.11   future second DC of contoso.com
+        CAS-SVR1  172.16.10.21   member server (file server, gMSA, GPO tests)
+        CAS-CL1   172.16.10.50   "client" (Windows Server Desktop Experience, stands in for Windows 11)
     Optional:
         ADT-DC1   172.16.10.40   DC of the second forest adatum.com (Lab 01-05, trusts)
 
@@ -35,7 +35,7 @@ param(
     [Parameter(ParameterSetName = "Build", Mandatory)]
     [string]  $IsoPath,
     [Parameter(ParameterSetName = "Build")]
-    [string[]]$VMName        = @("SEA-DC1", "SEA-DC2", "SEA-SVR1", "SEA-CL1"),
+    [string[]]$VMName        = @("CAS-DC1", "CAS-DC2", "CAS-SVR1", "CAS-CL1"),
     [Parameter(ParameterSetName = "Build")]
     [string]  $ImagePattern  = "Datacenter.*Desktop",
     [Parameter(ParameterSetName = "Build")]
@@ -64,10 +64,10 @@ $Template   = Join-Path $Root "Template\WS2025-Template.vhdx"
 
 # Name -> IP and DNS server used before the domain exists
 $Plan = [ordered]@{
-    "SEA-DC1"  = @{ IP = "$Prefix.10"; DNS = "$Prefix.10" }
-    "SEA-DC2"  = @{ IP = "$Prefix.11"; DNS = "$Prefix.10" }
-    "SEA-SVR1" = @{ IP = "$Prefix.21"; DNS = "$Prefix.10" }
-    "SEA-CL1"  = @{ IP = "$Prefix.50"; DNS = "$Prefix.10" }
+    "CAS-DC1"  = @{ IP = "$Prefix.10"; DNS = "$Prefix.10" }
+    "CAS-DC2"  = @{ IP = "$Prefix.11"; DNS = "$Prefix.10" }
+    "CAS-SVR1" = @{ IP = "$Prefix.21"; DNS = "$Prefix.10" }
+    "CAS-CL1"  = @{ IP = "$Prefix.50"; DNS = "$Prefix.10" }
     "ADT-DC1"  = @{ IP = "$Prefix.40"; DNS = "$Prefix.40" }
 }
 

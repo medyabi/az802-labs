@@ -1,9 +1,9 @@
 # Lab 01-03: Create and configure Group Policy Objects
 
 **Time:** 60 minutes
-**VMs:** SEA-DC1, SEA-DC2, SEA-SVR1, SEA-CL1
+**VMs:** CAS-DC1, CAS-DC2, CAS-SVR1, CAS-CL1
 **Sign in as:** `CONTOSO\Administrator` unless a step says otherwise
-**Before you start:** Lab 01-02 is complete (OUs, users, groups, `\\SEA-SVR1\Sales` share)
+**Before you start:** Lab 01-02 is complete (OUs, users, groups, `\\CAS-SVR1\Sales` share)
 
 ## Scenario
 
@@ -42,7 +42,7 @@ Computer settings apply at **startup** and to the computers in the scope. User s
 
 ## Exercise 1: Explore Group Policy
 
-1. On SEA-DC1, open **Group Policy Management** (`gpmc.msc`).
+1. On CAS-DC1, open **Group Policy Management** (`gpmc.msc`).
 2. Expand **Forest: contoso.com** > **Domains** > **contoso.com**. You see two GPOs:
    - **Default Domain Policy**, linked to the domain
    - **Default Domain Controllers Policy**, linked to the **Domain Controllers** OU
@@ -72,7 +72,7 @@ Question: why shouldn't you add your own settings to the Default Domain Policy? 
 2. Go to **User Configuration** > **Preferences** > **Windows Settings** > **Drive Maps**. Right-click > **New** > **Mapped Drive**.
 3. On **General**:
    - Action: **Update**
-   - Location: `\\SEA-SVR1\Sales`
+   - Location: `\\CAS-SVR1\Sales`
    - Label as: `Sales`
    - Drive Letter: **Use** `S`
 4. On **Common**, select **Item-level targeting** > **Targeting** > **New Item** > **Security Group** > `CONTOSO\G_Sales` > **OK** > **OK**.
@@ -90,7 +90,7 @@ Question: why target the group instead of linking the GPO to the Sales OU? Becau
 
 ### Task 4: Test as a Sales user
 
-1. On **SEA-CL1**, sign in as `CONTOSO\abaker`.
+1. On **CAS-CL1**, sign in as `CONTOSO\abaker`.
 2. Open PowerShell and run:
 
    ```powershell
@@ -104,8 +104,8 @@ Question: why target the group instead of linking the GPO to the Sales OU? Becau
    - **File Explorer**: drive **S:** is there.
    - Run `control`: a message says the operation was cancelled due to restrictions.
 4. Sign out.
-5. On **SEA-SVR1**, sign out and sign in again. No notice yet. Why? Computer settings apply at startup or at the next background refresh.
-6. On SEA-SVR1, run `gpupdate /force`, sign out and sign in. Now the **Contoso - authorized use only** notice appears.
+5. On **CAS-SVR1**, sign out and sign in again. No notice yet. Why? Computer settings apply at startup or at the next background refresh.
+6. On CAS-SVR1, run `gpupdate /force`, sign out and sign in. Now the **Contoso - authorized use only** notice appears.
 
 ## Exercise 3: Inheritance, precedence and overrides
 
@@ -123,7 +123,7 @@ Question: why target the group instead of linking the GPO to the Sales OU? Becau
 
    **Lower number = higher precedence.** The IT GPO is closer, so it wins.
 
-5. On SEA-CL1, sign in as `CONTOSO\lmoreau` (IT), run `gpupdate /force`, then `control`. Control Panel opens. Sign out.
+5. On CAS-CL1, sign in as `CONTOSO\lmoreau` (IT), run `gpupdate /force`, then `control`. Control Panel opens. Sign out.
 
 ### Task 2: Block Inheritance
 
@@ -146,7 +146,7 @@ The security officer insists: the screen saver lock applies to **everyone**.
 
    **Enforced** goes through Block Inheritance **and** gets the highest precedence. Now it even wins the Control Panel conflict.
 
-3. On SEA-CL1 as `lmoreau`: `gpupdate /force`, then `control`. Blocked again.
+3. On CAS-CL1 as `lmoreau`: `gpupdate /force`, then `control`. Blocked again.
 
 Question: how do you give IT their Control Panel back while keeping the screen saver lock enforced? Move the Control Panel setting into its **own** GPO, not enforced, so the enforced GPO only holds the screen saver settings. One purpose per GPO.
 
@@ -166,15 +166,15 @@ Question: how do you give IT their Control Panel back while keeping the screen s
 3. Go to **Account Lockout Policy**:
    - **Account lockout threshold**: `5`
    - Accept the suggested values for duration and reset (15 minutes) with **OK**.
-4. On SEA-DC1:
+4. On CAS-DC1:
 
    ```powershell
    gpupdate /force
    Get-ADDefaultDomainPasswordPolicy
    ```
 
-5. On SEA-CL1, run `net accounts` as any user. It shows the domain's rules.
-6. Test the lockout: on SEA-CL1, try to sign in as `CONTOSO\hibarra` with a wrong password **6 times**. Then check on SEA-DC1:
+5. On CAS-CL1, run `net accounts` as any user. It shows the domain's rules.
+6. Test the lockout: on CAS-CL1, try to sign in as `CONTOSO\hibarra` with a wrong password **6 times**. Then check on CAS-DC1:
 
    ```powershell
    Get-ADUser hibarra -Properties LockedOut, BadLogonCount | Select-Object Name, LockedOut, BadLogonCount
@@ -235,7 +235,7 @@ Get-ADUserResultantPasswordPolicy abaker
 
 ### Task 1: gpresult as an HTML report
 
-1. On SEA-CL1, sign in as `CONTOSO\abaker` and run:
+1. On CAS-CL1, sign in as `CONTOSO\abaker` and run:
 
    ```powershell
    gpresult /h $env:USERPROFILE\Desktop\gp.html
@@ -247,8 +247,8 @@ Get-ADUserResultantPasswordPolicy abaker
 
 ### Task 2: Group Policy Results wizard
 
-1. On SEA-DC1, in GPMC, right-click **Group Policy Results** > **Group Policy Results Wizard** > **Next**.
-2. Computer: **Another computer** > `SEA-CL1` > **Next**. User: `CONTOSO\abaker` > **Next** > **Next** > **Finish**.
+1. On CAS-DC1, in GPMC, right-click **Group Policy Results** > **Group Policy Results Wizard** > **Next**.
+2. Computer: **Another computer** > `CAS-CL1` > **Next**. User: `CONTOSO\abaker` > **Next** > **Next** > **Finish**.
 3. On the **Settings** tab, find **Prohibit access to Control Panel**. The **Winning GPO** column tells you which GPO set it.
 
 ### Task 3: Group Policy Modeling ("what if?")
@@ -256,7 +256,7 @@ Get-ADUserResultantPasswordPolicy abaker
 HR asks: "What happens if Ada moves to IT?"
 
 1. Right-click **Group Policy Modeling** > **Group Policy Modeling Wizard** > **Next**.
-2. User information: **User** > `CONTOSO\abaker`. Computer information: **Computer** > `CONTOSO\SEA-CL1` > **Next**.
+2. User information: **User** > `CONTOSO\abaker`. Computer information: **Computer** > `CONTOSO\CAS-CL1` > **Next**.
 3. Leave **Skip to the final page** cleared. Select **Next** until **User and Computer Containers**. Change the **User container** to `OU=IT,OU=Contoso,DC=contoso,DC=com`, then select **Next** until **Finish**.
 4. On **Settings**, Control Panel is now set by **IT - Allow Control Panel**: Ada would get it back. Nothing was moved; you simulated it.
 
@@ -270,9 +270,9 @@ Starter GPOs hold only **Administrative Templates** settings. They live in `SYSV
 
 ## Optional challenge: Folder Redirection
 
-1. On SEA-SVR1: `New-Item C:\Redirect -ItemType Directory; New-SmbShare Redirect$ -Path C:\Redirect -FullAccess "Authenticated Users"`.
-2. Create a GPO `CONTOSO - Folder Redirection`, link it to **Sales**. In **User Configuration** > **Policies** > **Windows Settings** > **Folder Redirection** > **Documents** > **Properties**: **Basic**, **Create a folder for each user under the root path**, root path `\\SEA-SVR1\Redirect$`.
-3. Sign in on SEA-CL1 as `abaker` twice (Folder Redirection needs a foreground sign-in). Save a file in **Documents** and find it in `C:\Redirect\abaker\Documents` on SEA-SVR1.
+1. On CAS-SVR1: `New-Item C:\Redirect -ItemType Directory; New-SmbShare Redirect$ -Path C:\Redirect -FullAccess "Authenticated Users"`.
+2. Create a GPO `CONTOSO - Folder Redirection`, link it to **Sales**. In **User Configuration** > **Policies** > **Windows Settings** > **Folder Redirection** > **Documents** > **Properties**: **Basic**, **Create a folder for each user under the root path**, root path `\\CAS-SVR1\Redirect$`.
+3. Sign in on CAS-CL1 as `abaker` twice (Folder Redirection needs a foreground sign-in). Save a file in **Documents** and find it in `C:\Redirect\abaker\Documents` on CAS-SVR1.
 
 ## Check yourself
 

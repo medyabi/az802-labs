@@ -1,7 +1,7 @@
 # Lab 01-05: Manage advanced features of AD DS (instructor version)
 
 **Time:** 75 minutes
-**VMs:** SEA-DC1, SEA-DC2, SEA-SVR1, ADT-DC1 (new). Shut down SEA-CL1 to free memory.
+**VMs:** CAS-DC1, CAS-DC2, CAS-SVR1, ADT-DC1 (new). Shut down CAS-CL1 to free memory.
 **Sign in as:** `CONTOSO\Administrator` or `ADATUM\Administrator`, as each step says
 **Before you start:** Labs 01-01 to 01-04 are complete
 
@@ -42,7 +42,7 @@ A **forest trust** is transitive **inside** the two forests: every domain of Ada
 
 ### Task 1: Create ADT-DC1
 
-1. On SEA-CL1, shut it down: `Stop-Computer -Force`.
+1. On CAS-CL1, shut it down: `Stop-Computer -Force`.
 2. In your **pod**, in an elevated PowerShell:
 
    ```powershell
@@ -85,7 +85,7 @@ Alice is an admin of the Adatum forest. Can she do anything in Contoso? Not yet:
 
 A trust needs each forest to find the other's DCs. Each side gets a **conditional forwarder**.
 
-1. On **SEA-DC1**:
+1. On **CAS-DC1**:
 
    ```powershell
    Add-DnsServerConditionalForwarderZone -Name adatum.com -MasterServers 172.16.10.40 `
@@ -93,7 +93,7 @@ A trust needs each forest to find the other's DCs. Each side gets a **conditiona
    Resolve-DnsName _ldap._tcp.dc._msdcs.adatum.com -Type SRV
    ```
 
-   `-ReplicationScope Forest` stores the forwarder in AD, so SEA-DC2 gets it too.
+   `-ReplicationScope Forest` stores the forwarder in AD, so CAS-DC2 gets it too.
 
 2. On **ADT-DC1**:
 
@@ -115,7 +115,7 @@ Both sides answer with SRV records. DNS is ready.
 
 **Goal:** Contoso trusts Adatum. Adatum admins can reach Contoso, not the other way around.
 
-1. On **SEA-DC1**, open **Active Directory Domains and Trusts**.
+1. On **CAS-DC1**, open **Active Directory Domains and Trusts**.
 2. Right-click **contoso.com** > **Properties** > **Trusts** tab > **New Trust** > **Next**.
 3. Trust Name: `adatum.com` > **Next**.
 4. Trust Type: **Forest trust** > **Next**.
@@ -130,7 +130,7 @@ Both sides answer with SRV records. DNS is ready.
 Check from both sides:
 
 ```powershell
-# on SEA-DC1
+# on CAS-DC1
 Get-ADTrust -Filter * | Select-Object Name, Direction, ForestTransitive, SelectiveAuthentication
 ```
 
@@ -139,7 +139,7 @@ Get-ADTrust -Filter * | Select-Object Name, Direction, ForestTransitive, Selecti
 Get-ADTrust -Filter * | Select-Object Name, Direction, ForestTransitive
 ```
 
-SEA-DC1 shows **Outbound** with **SelectiveAuthentication True**. ADT-DC1 shows **Inbound**.
+CAS-DC1 shows **Outbound** with **SelectiveAuthentication True**. ADT-DC1 shows **Inbound**.
 
 > **🎓 Instructor notes**
 >
@@ -149,9 +149,9 @@ SEA-DC1 shows **Outbound** with **SelectiveAuthentication True**. ADT-DC1 shows 
 
 ## Exercise 4: Selective authentication in action
 
-### Task 1: Prepare a share on SEA-SVR1
+### Task 1: Prepare a share on CAS-SVR1
 
-On **SEA-SVR1** as `CONTOSO\Administrator`:
+On **CAS-SVR1** as `CONTOSO\Administrator`:
 
 ```powershell
 New-Item C:\Tools -ItemType Directory -Force
@@ -168,15 +168,15 @@ Adatum's group already has share and NTFS permissions.
 2. Run:
 
    ```powershell
-   Get-ChildItem \\SEA-SVR1.contoso.com\Tools
+   Get-ChildItem \\CAS-SVR1.contoso.com\Tools
    ```
 
-   **Access denied**, even though Alice's group has Full Control on the share. Why? With selective authentication, Alice can't even **authenticate** to SEA-SVR1. Permissions are never evaluated.
+   **Access denied**, even though Alice's group has Full Control on the share. Why? With selective authentication, Alice can't even **authenticate** to CAS-SVR1. Permissions are never evaluated.
 
-### Task 3: Grant Allowed to Authenticate on SEA-SVR1 only
+### Task 3: Grant Allowed to Authenticate on CAS-SVR1 only
 
-1. On **SEA-DC1**, open **Active Directory Users and Computers** > **View** > **Advanced Features**.
-2. Go to **Contoso** > **Servers** > **SEA-SVR1** > **Properties** > **Security** tab.
+1. On **CAS-DC1**, open **Active Directory Users and Computers** > **View** > **Advanced Features**.
+2. Go to **Contoso** > **Servers** > **CAS-SVR1** > **Properties** > **Security** tab.
 3. **Add** > **Locations** > **adatum.com** > **OK**. Type `G_TierAdmins` > **Check Names** > **OK**.
 4. With G_TierAdmins selected, select **Allow** for **Allowed to authenticate**. **OK**.
 
@@ -186,11 +186,11 @@ Adatum's group already has share and NTFS permissions.
 
    ```powershell
    klist purge
-   Get-ChildItem \\SEA-SVR1.contoso.com\Tools
-   Get-ChildItem \\SEA-DC2.contoso.com\SYSVOL
+   Get-ChildItem \\CAS-SVR1.contoso.com\Tools
+   Get-ChildItem \\CAS-DC2.contoso.com\SYSVOL
    ```
 
-2. `\Tools` works now. `\\SEA-DC2\SYSVOL` is still **denied**: SEA-DC2 never granted Allowed to Authenticate. That's selective authentication: **one door at a time**.
+2. `\Tools` works now. `\\CAS-DC2\SYSVOL` is still **denied**: CAS-DC2 never granted Allowed to Authenticate. That's selective authentication: **one door at a time**.
 
 > **🎓 Instructor notes**
 >
@@ -206,7 +206,7 @@ What you just built is the core of an **ESAE** (Enhanced Security Administrative
 |---|---|
 | A dedicated, single-domain forest holds only admin accounts | adatum.com, `Admins` OU |
 | One-way trust: production trusts the admin forest | Contoso trusts Adatum (outgoing on Contoso) |
-| Selective authentication limits where admin credentials go | Allowed to Authenticate only on SEA-SVR1 |
+| Selective authentication limits where admin credentials go | Allowed to Authenticate only on CAS-SVR1 |
 | No applications, no mailboxes, no Internet in the admin forest | (lab shortcut: ADT-DC1 has a forwarder to 8.8.8.8) |
 | Hardened hosts: Secure Boot, BitLocker, Credential Guard | Not done in the lab |
 
@@ -214,7 +214,7 @@ The **clean-source principle**: a system is only as trustworthy as everything it
 
 ### Task: Check a dependency
 
-1. On SEA-DC1, check that a system tool is genuinely signed by Microsoft:
+1. On CAS-DC1, check that a system tool is genuinely signed by Microsoft:
 
    ```powershell
    Get-AuthenticodeSignature C:\Windows\System32\ntdsutil.exe |
@@ -237,7 +237,7 @@ Question: Alice signs in to Contoso servers from her everyday laptop, which also
 
 ### Task 1: Performance counters
 
-On **SEA-DC1**:
+On **CAS-DC1**:
 
 ```powershell
 Get-Counter -Counter @(
@@ -250,7 +250,7 @@ Get-Counter -Counter @(
 ) -SampleInterval 2 -MaxSamples 3
 ```
 
-Now sign in to SEA-SVR1 (forcing a Kerberos authentication) and run the command again. **Kerberos Authentications** increases.
+Now sign in to CAS-SVR1 (forcing a Kerberos authentication) and run the command again. **Kerberos Authentications** increases.
 
 Question: why watch **NTLM Authentications**? NTLM is the legacy protocol. Microsoft is phasing it out. A DC still doing lots of NTLM points to old apps or misconfigured SPNs, and NTLM is what pass-the-hash attacks abuse.
 
@@ -258,44 +258,44 @@ Question: why watch **NTLM Authentications**? NTLM is the legacy protocol. Micro
 
 ```powershell
 repadmin /replsummary
-repadmin /showrepl SEA-DC2
-dcdiag /s:SEA-DC1 /test:replications /test:topology /test:kccevent /test:dfsrevent
-Get-ADReplicationPartnerMetadata -Target SEA-DC1, SEA-DC2 |
+repadmin /showrepl CAS-DC2
+dcdiag /s:CAS-DC1 /test:replications /test:topology /test:kccevent /test:dfsrevent
+Get-ADReplicationPartnerMetadata -Target CAS-DC1, CAS-DC2 |
     Select-Object Server, Partner, LastReplicationSuccess, LastReplicationResult
-Get-ADReplicationFailure -Target SEA-DC2
+Get-ADReplicationFailure -Target CAS-DC2
 ```
 
 Everything passes, and `Get-ADReplicationFailure` returns nothing.
 
 ### Task 3: Break replication on purpose
 
-1. Stop SEA-DC2 from **receiving** changes:
+1. Stop CAS-DC2 from **receiving** changes:
 
    ```powershell
-   repadmin /options SEA-DC2 +DISABLE_INBOUND_REPL
+   repadmin /options CAS-DC2 +DISABLE_INBOUND_REPL
    ```
 
-2. On SEA-DC1, change something:
+2. On CAS-DC1, change something:
 
    ```powershell
-   Set-ADUser abaker -Title "Senior Account Manager" -Server SEA-DC1
+   Set-ADUser abaker -Title "Senior Account Manager" -Server CAS-DC1
    ```
 
 3. Compare the two DCs:
 
    ```powershell
-   Get-ADUser abaker -Properties Title -Server SEA-DC1 | Select-Object Title
-   Get-ADUser abaker -Properties Title -Server SEA-DC2 | Select-Object Title
+   Get-ADUser abaker -Properties Title -Server CAS-DC1 | Select-Object Title
+   Get-ADUser abaker -Properties Title -Server CAS-DC2 | Select-Object Title
    ```
 
-   SEA-DC2 still shows the old title.
+   CAS-DC2 still shows the old title.
 
 4. Diagnose it like you would at a customer:
 
    ```powershell
    repadmin /replsummary
-   repadmin /showrepl SEA-DC2
-   repadmin /options SEA-DC2
+   repadmin /showrepl CAS-DC2
+   repadmin /options CAS-DC2
    ```
 
    `/showrepl` warns that **inbound replication is disabled**, and `/options` shows **DISABLE_INBOUND_REPL**.
@@ -303,25 +303,25 @@ Everything passes, and `Get-ADReplicationFailure` returns nothing.
 5. Find out **where** the change came from:
 
    ```powershell
-   repadmin /showobjmeta SEA-DC1 "CN=Ada Baker,OU=Sales,OU=Contoso,DC=contoso,DC=com"
+   repadmin /showobjmeta CAS-DC1 "CN=Ada Baker,OU=Sales,OU=Contoso,DC=contoso,DC=com"
    ```
 
-   The **title** line shows the originating DC (SEA-DC1), the time, and a version number.
+   The **title** line shows the originating DC (CAS-DC1), the time, and a version number.
 
 ### Task 4: Repair it
 
 ```powershell
-repadmin /options SEA-DC2 -DISABLE_INBOUND_REPL
-repadmin /syncall SEA-DC2 /Ade
-Get-ADUser abaker -Properties Title -Server SEA-DC2 | Select-Object Title
+repadmin /options CAS-DC2 -DISABLE_INBOUND_REPL
+repadmin /syncall CAS-DC2 /Ade
+Get-ADUser abaker -Properties Title -Server CAS-DC2 | Select-Object Title
 repadmin /replsummary
 ```
 
-SEA-DC2 has the new title, and the summary is clean again.
+CAS-DC2 has the new title, and the summary is clean again.
 
 > **🎓 Instructor notes**
 >
-> **repadmin /syncall flags:** `/A` all partitions, `/d` identify servers by DN, `/e` across sites. Without `/P`, SEA-DC2 **pulls** from all its partners; with `/P` it **pushes** to them. To pull one partition from one partner: `repadmin /replicate SEA-DC2 SEA-DC1 "DC=contoso,DC=com"`.
+> **repadmin /syncall flags:** `/A` all partitions, `/d` identify servers by DN, `/e` across sites. Without `/P`, CAS-DC2 **pulls** from all its partners; with `/P` it **pushes** to them. To pull one partition from one partner: `repadmin /replicate CAS-DC2 CAS-DC1 "DC=contoso,DC=com"`.
 >
 > **Real causes you'll meet:** DNS (a DC registered with the wrong IP), firewalls between sites, time skew > 5 minutes, a DC offline longer than the **tombstone lifetime** (lingering objects, event 2042: the DC must be demoted and rebuilt), and USN rollback after restoring a DC from a VM snapshot on an old hypervisor (modern Hyper-V and VM-GenerationID protect against this).
 >
@@ -341,25 +341,25 @@ AD has four kinds of partitions (naming contexts):
 ### Task 1: Look at the existing application partitions
 
 ```powershell
-Get-DnsServerDirectoryPartition -ComputerName SEA-DC1 | Select-Object DirectoryPartitionName, ReplicationScope
+Get-DnsServerDirectoryPartition -ComputerName CAS-DC1 | Select-Object DirectoryPartitionName, ReplicationScope
 ```
 
 You see **DomainDnsZones** and **ForestDnsZones**: AD created them for DNS.
 
 ### Task 2: Create a partition
 
-On SEA-DC1:
+On CAS-DC1:
 
 ```powershell
-ntdsutil "partition management" "connections" "connect to server SEA-DC1" "quit" `
-  "create nc DC=AppData,DC=contoso,DC=com SEA-DC1.contoso.com" "quit" "quit"
+ntdsutil "partition management" "connections" "connect to server CAS-DC1" "quit" `
+  "create nc DC=AppData,DC=contoso,DC=com CAS-DC1.contoso.com" "quit" "quit"
 ```
 
-### Task 3: Add a replica on SEA-DC2
+### Task 3: Add a replica on CAS-DC2
 
 ```powershell
-ntdsutil "partition management" "connections" "connect to server SEA-DC1" "quit" `
-  "add nc replica DC=AppData,DC=contoso,DC=com SEA-DC2.contoso.com" "list" "quit" "quit"
+ntdsutil "partition management" "connections" "connect to server CAS-DC1" "quit" `
+  "add nc replica DC=AppData,DC=contoso,DC=com CAS-DC2.contoso.com" "list" "quit" "quit"
 ```
 
 `list` shows the new partition next to the built-in ones. Check where it replicates:
@@ -368,8 +368,8 @@ ntdsutil "partition management" "connections" "connect to server SEA-DC1" "quit"
 Get-ADObject -SearchBase "CN=Partitions,CN=Configuration,DC=contoso,DC=com" `
   -Filter "nCName -eq 'DC=AppData,DC=contoso,DC=com'" -Properties msDS-NC-Replica-Locations |
   Select-Object -ExpandProperty msDS-NC-Replica-Locations
-repadmin /syncall SEA-DC2 /Ade
-repadmin /showrepl SEA-DC2 | Select-String AppData
+repadmin /syncall CAS-DC2 /Ade
+repadmin /showrepl CAS-DC2 | Select-String AppData
 ```
 
 Both DCs host **DC=AppData**. A third DC wouldn't, unless you add it.
@@ -377,7 +377,7 @@ Both DCs host **DC=AppData**. A third DC wouldn't, unless you add it.
 ### Task 4: Delete the partition
 
 ```powershell
-ntdsutil "partition management" "connections" "connect to server SEA-DC1" "quit" `
+ntdsutil "partition management" "connections" "connect to server CAS-DC1" "quit" `
   "delete nc DC=AppData,DC=contoso,DC=com" "list" "quit" "quit"
 ```
 
@@ -385,12 +385,12 @@ ntdsutil "partition management" "connections" "connect to server SEA-DC1" "quit"
 >
 > **Why custom partitions are rare today.** Most apps that needed them (old telephony and middleware products) have moved to their own databases or cloud services. The most common "custom" application partition you'll see is a **custom DNS partition**, created with `Add-DnsServerDirectoryPartition`, to replicate a zone to a chosen subset of DCs. Mention that `ntdsutil` is also the tool for: DSRM password reset (`set dsrm password`), database integrity and offline defragmentation (`files`), IFM media for staged DC installs, and metadata cleanup.
 >
-> If `create nc` fails with "insufficient rights", the account isn't in **Enterprise Admins**, or the **domain naming master** (SEA-DC1) is offline.
+> If `create nc` fails with "insufficient rights", the account isn't in **Enterprise Admins**, or the **domain naming master** (CAS-DC1) is offline.
 
 ## Clean up
 
 - Keep ADT-DC1 and the trust if you have the memory; otherwise shut ADT-DC1 down: `Stop-Computer -Force`.
-- Start SEA-CL1 again for the next module.
+- Start CAS-CL1 again for the next module.
 
 > **🎓 Instructor notes**
 >
@@ -399,11 +399,11 @@ ntdsutil "partition management" "connections" "connect to server SEA-DC1" "quit"
 ## Check yourself
 
 - [ ] Each forest resolves the other's SRV records
-- [ ] SEA-DC1 shows an **outbound**, forest-transitive trust to adatum.com with selective authentication
-- [ ] adm-alice reaches `\\SEA-SVR1\Tools` but not `\\SEA-DC2\SYSVOL`
-- [ ] You broke and repaired inbound replication on SEA-DC2
+- [ ] CAS-DC1 shows an **outbound**, forest-transitive trust to adatum.com with selective authentication
+- [ ] adm-alice reaches `\\CAS-SVR1\Tools` but not `\\CAS-DC2\SYSVOL`
+- [ ] You broke and repaired inbound replication on CAS-DC2
 - [ ] `repadmin /replsummary` is clean
-- [ ] DC=AppData was created, replicated to SEA-DC2, and deleted
+- [ ] DC=AppData was created, replicated to CAS-DC2, and deleted
 
 > **🎓 Instructor notes**
 >

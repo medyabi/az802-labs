@@ -1,7 +1,7 @@
 # Lab 01-02: Create and manage Active Directory objects (instructor version)
 
 **Time:** 60 minutes
-**VMs:** SEA-DC1, SEA-DC2, SEA-SVR1, SEA-CL1
+**VMs:** CAS-DC1, CAS-DC2, CAS-SVR1, CAS-CL1
 **Sign in as:** `CONTOSO\Administrator` unless a step says otherwise
 **Before you start:** Lab 01-01 is complete (two DCs, SVR1 and CL1 joined)
 
@@ -42,7 +42,7 @@ A normal service account has a password that a human set and nobody rotates. A *
 
 ### Task 1: Create the top OU in ADAC
 
-1. On SEA-DC1, open **Active Directory Administrative Center** (ADAC).
+1. On CAS-DC1, open **Active Directory Administrative Center** (ADAC).
 2. Select **contoso (local)**. In **Tasks**, select **New** > **Organizational Unit**.
 3. Name: `Contoso`. Note that **Protect from accidental deletion** is selected. Select **OK**.
 4. At the bottom of ADAC, expand **WINDOWS POWERSHELL HISTORY**. ADAC wrote the `New-ADOrganizationalUnit` command for you. That's how ADAC works: it's a GUI on top of PowerShell.
@@ -69,8 +69,8 @@ Question: how do you delete it when you really mean it? Open its **Properties**,
 1. Move the two member computers:
 
    ```powershell
-   Get-ADComputer SEA-SVR1 | Move-ADObject -TargetPath "OU=Servers,OU=Contoso,DC=contoso,DC=com"
-   Get-ADComputer SEA-CL1  | Move-ADObject -TargetPath "OU=Workstations,OU=Contoso,DC=contoso,DC=com"
+   Get-ADComputer CAS-SVR1 | Move-ADObject -TargetPath "OU=Servers,OU=Contoso,DC=contoso,DC=com"
+   Get-ADComputer CAS-CL1  | Move-ADObject -TargetPath "OU=Workstations,OU=Contoso,DC=contoso,DC=com"
    ```
 
 2. Make every **future** domain join land in Workstations instead of `CN=Computers`:
@@ -101,14 +101,14 @@ Question: what's the difference between the **UPN** (`labadmin@contoso.com`) and
 
 ### Task 2: Import 20 users from a CSV file
 
-1. In your **pod**, copy `users.csv` (course repository, `module-01-ad-ds/files`) to `C:\AZ802-Scripts`, then push it to SEA-DC1:
+1. In your **pod**, copy `users.csv` (course repository, `module-01-ad-ds/files`) to `C:\AZ802-Scripts`, then push it to CAS-DC1:
 
    ```powershell
-   Copy-VMFile -Name SEA-DC1 -SourcePath C:\AZ802-Scripts\users.csv `
+   Copy-VMFile -Name CAS-DC1 -SourcePath C:\AZ802-Scripts\users.csv `
      -DestinationPath C:\Labfiles\users.csv -CreateFullPath -FileSource Host
    ```
 
-2. On SEA-DC1, look at the file: `Import-Csv C:\Labfiles\users.csv | Format-Table`
+2. On CAS-DC1, look at the file: `Import-Csv C:\Labfiles\users.csv | Format-Table`
 3. Create the users in the OU of their department:
 
    ```powershell
@@ -154,7 +154,7 @@ Question: what's the difference between the **UPN** (`labadmin@contoso.com`) and
    Add-ADGroupMember DL_SalesData_Read   -Members G_Marketing
    ```
 
-4. **DL** gets the **P**ermission. On **SEA-SVR1**, create the share:
+4. **DL** gets the **P**ermission. On **CAS-SVR1**, create the share:
 
    ```powershell
    New-Item C:\Data\Sales -ItemType Directory
@@ -169,11 +169,11 @@ Question: what's the difference between the **UPN** (`labadmin@contoso.com`) and
    New-SmbShare -Name Sales -Path C:\Data\Sales -FullAccess "Authenticated Users"
    ```
 
-5. Test it. Sign in to **SEA-CL1** as `CONTOSO\abaker` (Sales). Run:
+5. Test it. Sign in to **CAS-CL1** as `CONTOSO\abaker` (Sales). Run:
 
    ```powershell
-   "Q1 forecast" | Out-File \\SEA-SVR1\Sales\forecast.txt
-   Get-ChildItem \\SEA-SVR1\Sales
+   "Q1 forecast" | Out-File \\CAS-SVR1\Sales\forecast.txt
+   Get-ChildItem \\CAS-SVR1\Sales
    ```
 
    It works. Sign out, then sign in as `CONTOSO\ghall` (Marketing). Try the same `Out-File`: **Access denied**. `Get-ChildItem` works. Sign out.
@@ -247,14 +247,14 @@ Get-ADUser -Filter * -SearchBase "OU=Paris,OU=Sales,OU=Contoso,DC=contoso,DC=com
 
 ### Task 1: Run the Delegation of Control wizard
 
-1. On SEA-DC1, open **Active Directory Users and Computers**.
+1. On CAS-DC1, open **Active Directory Users and Computers**.
 2. Expand **contoso.com** > **Contoso**. Right-click **Sales** > **Delegate Control** > **Next**.
 3. **Add** > `G_HelpDesk` > **OK** > **Next**.
 4. Select **Reset user passwords and force password change at next logon** > **Next** > **Finish**.
 
 ### Task 2: Test it as a helpdesk technician
 
-1. On **SEA-CL1**, sign in as `CONTOSO\Administrator` and install the AD PowerShell module:
+1. On **CAS-CL1**, sign in as `CONTOSO\Administrator` and install the AD PowerShell module:
 
    ```powershell
    Install-WindowsFeature RSAT-AD-PowerShell
@@ -285,11 +285,11 @@ Question: did the Paris users (in **Sales\Paris**) inherit the delegation? Try `
 
 ## Exercise 5: Group managed service account
 
-The web team needs a scheduled job on SEA-SVR1 that writes a report. It will run as a gMSA.
+The web team needs a scheduled job on CAS-SVR1 that writes a report. It will run as a gMSA.
 
 ### Task 1: Create the KDS root key
 
-gMSA passwords are derived from a forest-wide **KDS root key**. On SEA-DC1:
+gMSA passwords are derived from a forest-wide **KDS root key**. On CAS-DC1:
 
 ```powershell
 Add-KdsRootKey -EffectiveTime ((Get-Date).AddHours(-10))
@@ -301,16 +301,16 @@ Why `-10 hours`? By default, a new key becomes usable after 10 hours, so that it
 
 ```powershell
 New-ADGroup -Name G_WebServers -GroupScope Global -Path "OU=Groups,OU=Contoso,DC=contoso,DC=com"
-Add-ADGroupMember G_WebServers -Members (Get-ADComputer SEA-SVR1)
+Add-ADGroupMember G_WebServers -Members (Get-ADComputer CAS-SVR1)
 New-ADServiceAccount -Name gmsaWeb -DNSHostName gmsaWeb.contoso.com `
   -PrincipalsAllowedToRetrieveManagedPassword G_WebServers `
   -Path "OU=Service Accounts,OU=Contoso,DC=contoso,DC=com"
 ```
 
-### Task 3: Install and test it on SEA-SVR1
+### Task 3: Install and test it on CAS-SVR1
 
-1. SEA-SVR1 has to pick up its new group membership. Restart it: `Restart-Computer SEA-SVR1 -Force` (from SEA-DC1).
-2. On SEA-SVR1, as CONTOSO\Administrator:
+1. CAS-SVR1 has to pick up its new group membership. Restart it: `Restart-Computer CAS-SVR1 -Force` (from CAS-DC1).
+2. On CAS-SVR1, as CONTOSO\Administrator:
 
    ```powershell
    Install-WindowsFeature RSAT-AD-PowerShell
@@ -353,7 +353,7 @@ New-ADServiceAccount -Name gmsaWeb -DNSHostName gmsaWeb.contoso.com `
 > New-ADServiceAccount -Name dmsaReport -DNSHostName dmsaReport.contoso.com `
 >   -CreateDelegatedServiceAccount -KerberosEncryptionType AES256 `
 >   -Path "OU=Service Accounts,OU=Contoso,DC=contoso,DC=com"
-> Set-ADServiceAccount dmsaReport -PrincipalsAllowedToRetrieveManagedPassword SEA-SVR1$
+> Set-ADServiceAccount dmsaReport -PrincipalsAllowedToRetrieveManagedPassword CAS-SVR1$
 > Get-ADServiceAccount dmsaReport -Properties msDS-DelegatedMSAState
 > ```
 >
@@ -402,9 +402,9 @@ New-ADServiceAccount -Name gmsaWeb -DNSHostName gmsaWeb.contoso.com `
 
 ## Check yourself
 
-- [ ] The Contoso OU tree exists; SEA-SVR1 is in **Servers**, SEA-CL1 in **Workstations**
+- [ ] The Contoso OU tree exists; CAS-SVR1 is in **Servers**, CAS-CL1 in **Workstations**
 - [ ] 20 users in their department OUs, Paris Sales users in **Sales\Paris**, enabled
-- [ ] Ada can write to `\\SEA-SVR1\Sales`; Grace can only read
+- [ ] Ada can write to `\\CAS-SVR1\Sales`; Grace can only read
 - [ ] Liam (helpdesk) can reset Sales passwords but not IT passwords
 - [ ] The **WebReport** task writes `contoso\gmsaweb$`
 - [ ] The Recycle Bin is on and Victor and Rania are back

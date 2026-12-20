@@ -22,8 +22,8 @@ Build it first with [Lab 00](../environment/trainee/00-lab-environment.md). At t
 
 | VM | IP | Role |
 |---|---|---|
-| SEA-DC1 | 172.16.10.10 | DC contoso.com, DNS, all FSMO roles |
-| SEA-DC2 | 172.16.10.11 | DC contoso.com, DNS |
-| SEA-SVR1 | 172.16.10.21 | Member server: Sales and Tools shares, gMSA task |
-| SEA-CL1 | 172.16.10.50 | Member "client" for GPO tests |
+| CAS-DC1 | 172.16.10.10 | DC contoso.com, DNS, all FSMO roles |
+| CAS-DC2 | 172.16.10.11 | DC contoso.com, DNS |
+| CAS-SVR1 | 172.16.10.21 | Member server: Sales and Tools shares, gMSA task |
+| CAS-CL1 | 172.16.10.50 | Member "client" for GPO tests |
 | ADT-DC1 | 172.16.10.40 | DC adatum.com (admin forest), trusted by contoso.com |

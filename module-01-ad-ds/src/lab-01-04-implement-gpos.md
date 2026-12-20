@@ -1,7 +1,7 @@
 # Lab 01-04: Implement Group Policy Objects
 
 **Time:** 60 minutes
-**VMs:** SEA-DC1, SEA-DC2, SEA-SVR1, SEA-CL1
+**VMs:** CAS-DC1, CAS-DC2, CAS-SVR1, CAS-CL1
 **Sign in as:** `CONTOSO\Administrator` unless a step says otherwise
 **Before you start:** Lab 01-03 is complete (GPOs linked, no Block Inheritance or Enforced left)
 
@@ -52,16 +52,16 @@ Normally, user settings come from where the **user** sits. With loopback, they c
 
 ### Task 2: See it fail
 
-1. On SEA-CL1, sign in as `CONTOSO\ghall` (Marketing). Run `gpupdate /force`, then `regedit`. **It opens.** The GPO didn't apply.
+1. On CAS-CL1, sign in as `CONTOSO\ghall` (Marketing). Run `gpupdate /force`, then `regedit`. **It opens.** The GPO didn't apply.
 2. Run `gpresult /r /scope user`. The GPO isn't listed under **Applied**. You may see it under **The following GPOs were not applied because they were filtered out** with **Inaccessible**, or not at all.
 3. Sign out.
 
-Why? SEA-CL1's computer account reads the GPO on behalf of the user, and it has no Read permission any more.
+Why? CAS-CL1's computer account reads the GPO on behalf of the user, and it has no Read permission any more.
 
 ### Task 3: Fix it with a Read permission
 
 1. In GPMC, select the GPO > **Delegation** tab > **Add** > `Domain Computers` > **OK**. Permissions: **Read** > **OK**.
-2. On SEA-CL1, sign in as `ghall`, run `gpupdate /force`, then `regedit`: **Registry editing has been disabled by your administrator.** Sign out.
+2. On CAS-CL1, sign in as `ghall`, run `gpupdate /force`, then `regedit`: **Registry editing has been disabled by your administrator.** Sign out.
 3. Sign in as `abaker` (Sales) and run `regedit`: it opens. Sales isn't in the filter. Sign out.
 
 ### Task 4: Exclude one Marketing user with Deny
@@ -70,7 +70,7 @@ Victor Weber (Brand Manager) needs regedit for a tool.
 
 1. In GPMC, select the GPO > **Delegation** tab > **Advanced**.
 2. **Add** > `vweber` > **OK**. With Victor selected, under **Deny**, select **Apply group policy**. **OK** > **Yes**.
-3. On SEA-CL1, sign in as `vweber`, run `gpupdate /force`, then `gpresult /r /scope user`. The GPO is listed as **Denied (Security)**. `regedit` opens.
+3. On CAS-CL1, sign in as `vweber`, run `gpupdate /force`, then `gpresult /r /scope user`. The GPO is listed as **Denied (Security)**. `regedit` opens.
 
 <!-- instructor -->
 **Deny is a scalpel.** It's visible only in the Advanced permissions dialog, so it's easy to forget. Prefer an exclusion **group** (`G_Exempt_NoRegedit`) with Deny on it: documented, reviewable, and the GPO's purpose stays readable.
@@ -95,14 +95,14 @@ Question: what's **ProductType**? `1` = workstation (Windows 10/11), `2` = domai
 1. Create a GPO `CONTOSO - Win11 Settings`. **Edit** it: **Computer Configuration** > **Policies** > **Administrative Templates** > **System** > **Logon** > **Show first sign-in animation** > **Disabled**.
 2. Link it to the **Workstations** OU.
 3. Select the GPO. At the bottom of the **Scope** tab, in **WMI Filtering**, select **Windows 11 clients** > **Yes**.
-4. On SEA-CL1, run as administrator:
+4. On CAS-CL1, run as administrator:
 
    ```powershell
    gpupdate /force
    gpresult /r /scope computer
    ```
 
-   Under **The following GPOs were not applied because they were filtered out**, you see **CONTOSO - Win11 Settings**, **Filtering: Denied (WMI Filter)**. Right: SEA-CL1 runs Windows Server.
+   Under **The following GPOs were not applied because they were filtered out**, you see **CONTOSO - Win11 Settings**, **Filtering: Denied (WMI Filter)**. Right: CAS-CL1 runs Windows Server.
 
 5. To check a WMI query before using it, run it on the target: `Get-CimInstance -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = "3"'`. If something comes back, the filter would be **true**.
 
@@ -116,11 +116,11 @@ Question: what's **ProductType**? `1` = workstation (Windows 10/11), `2` = domai
 
 ### Task 1: Create the kiosk OU and GPO
 
-1. Create the OU at the **root of the domain**, outside the Contoso OU, and move SEA-CL1 into it:
+1. Create the OU at the **root of the domain**, outside the Contoso OU, and move CAS-CL1 into it:
 
    ```powershell
    New-ADOrganizationalUnit Kiosks -Path "DC=contoso,DC=com"
-   Get-ADComputer SEA-CL1 | Move-ADObject -TargetPath "OU=Kiosks,DC=contoso,DC=com"
+   Get-ADComputer CAS-CL1 | Move-ADObject -TargetPath "OU=Kiosks,DC=contoso,DC=com"
    ```
 
    Why outside Contoso? With loopback, the user settings come from **every** GPO in the computer's path. If the kiosk sat under Contoso, the Contoso GPOs would still apply through the computer, and you couldn't see the difference between Replace and Merge.
@@ -129,18 +129,18 @@ Question: what's **ProductType**? `1` = workstation (Windows 10/11), `2` = domai
    - **Computer Configuration** > **Policies** > **Administrative Templates** > **System** > **Group Policy** > **Configure user Group Policy loopback processing mode** > **Enabled**, Mode: **Replace**.
    - **User Configuration** > **Policies** > **Administrative Templates** > **Desktop** > **Hide and disable all items on the desktop** > **Enabled**.
 3. Link it to the **Kiosks** OU.
-4. Restart SEA-CL1 (the loopback setting is a computer setting).
+4. Restart CAS-CL1 (the loopback setting is a computer setting).
 
 ### Task 2: Test Replace mode
 
-1. Sign in to SEA-CL1 as `abaker`. The desktop is **empty**: the kiosk user setting applies even though Ada's account isn't in the Kiosks OU.
+1. Sign in to CAS-CL1 as `abaker`. The desktop is **empty**: the kiosk user setting applies even though Ada's account isn't in the Kiosks OU.
 2. Run `control`. **Control Panel opens!** In Replace mode, the GPOs linked where **Ada** sits (CONTOSO - User Restrictions on the Contoso OU) are **ignored**. Only the user settings of GPOs in the **computer's** path count (the domain and Kiosks). And drive **S:** is gone too.
 3. Run `gpresult /r /scope user` and compare the applied GPOs with Lab 01-03. Sign out.
 
 ### Task 3: Switch to Merge mode
 
 1. Edit `CONTOSO - Kiosk` and change the loopback mode to **Merge**.
-2. On SEA-CL1: sign in as administrator, `gpupdate /force`, sign out.
+2. On CAS-CL1: sign in as administrator, `gpupdate /force`, sign out.
 3. Sign in as `abaker`. The desktop is still empty (kiosk GPO) **and** Control Panel is blocked again, drive **S:** is back (Ada's own GPOs). Sign out.
 
 | Mode | User's own GPOs | Computer OU's user settings | Typical use |
@@ -151,10 +151,10 @@ Question: what's **ProductType**? `1` = workstation (Windows 10/11), `2` = domai
 ### Task 4: Clean up
 
 ```powershell
-Get-ADComputer SEA-CL1 | Move-ADObject -TargetPath "OU=Workstations,OU=Contoso,DC=contoso,DC=com"
+Get-ADComputer CAS-CL1 | Move-ADObject -TargetPath "OU=Workstations,OU=Contoso,DC=contoso,DC=com"
 ```
 
-Restart SEA-CL1.
+Restart CAS-CL1.
 
 <!-- instructor -->
 **Field example.** RDS farms are the most common loopback use: users must get the "server" lockdown (no shutdown button, redirected folders, no Store) only when they're on the session hosts, never on their laptops. Merge mode on the session host OU does exactly that.
@@ -173,7 +173,7 @@ A GPO has two halves:
 
 ### Task 1: Find both halves
 
-On SEA-DC1:
+On CAS-DC1:
 
 ```powershell
 $gpo = Get-GPO "CONTOSO - Sales Drive"
@@ -227,7 +227,7 @@ Edit a GPO again. The title now says **retrieved from the central store**. Every
 
 ### Task 3: Add Microsoft Edge templates
 
-1. On SEA-DC1, open Microsoft Edge and go to <https://www.microsoft.com/edge/business/download>.
+1. On CAS-DC1, open Microsoft Edge and go to <https://www.microsoft.com/edge/business/download>.
 2. Select **Download Windows 64-bit Policy** and save the `.cab`. Open it, extract `MicrosoftEdgePolicyTemplates.zip`, then extract that zip to `C:\Labfiles\Edge`.
 3. Copy the templates into the Central Store:
 
@@ -288,9 +288,9 @@ The last line returns **1**: the restore brought the setting back.
 ## Check yourself
 
 - [ ] `ghall` can't open regedit, `vweber` and `abaker` can
-- [ ] `CONTOSO - Win11 Settings` is **Denied (WMI Filter)** on SEA-CL1
+- [ ] `CONTOSO - Win11 Settings` is **Denied (WMI Filter)** on CAS-CL1
 - [ ] You can explain what Replace and Merge changed for Ada on the kiosk
-- [ ] SEA-CL1 is back in the **Workstations** OU
+- [ ] CAS-CL1 is back in the **Workstations** OU
 - [ ] The editor reads templates from the **central store**
 - [ ] `C:\GPOBackup` holds a backup of every GPO
 
