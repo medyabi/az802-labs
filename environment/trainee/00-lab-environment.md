@@ -1,0 +1,98 @@
+# Lab 00: Build the lab environment
+
+**Time:** 45 minutes (most of it is waiting)
+**Where:** inside your pod VM (WS25-VMnn)
+
+## Scenario
+
+You are a new administrator at **Contoso**. Before you can build Active Directory, you need servers.
+
+In this course, you build everything yourself. Nothing is pre-installed. That's on purpose: when you meet a customer who says "our DC promotion failed", you'll know every step that comes before it.
+
+## How the lab works
+
+Here's the big picture. Your pod VM is a Hyper-V host **inside** a Hyper-V host. We call this **nested virtualization**.
+
+```
+Dell R740 (physical host)
+└── WS25-VMnn  (your pod VM, Windows Server 2025, Hyper-V role)
+    └── Internal switch "AZ802" + NAT  172.16.10.0/24, gateway 172.16.10.1
+        ├── SEA-DC1   172.16.10.10   first domain controller of contoso.com
+        ├── SEA-DC2   172.16.10.11   second domain controller
+        ├── SEA-SVR1  172.16.10.21   member server
+        ├── SEA-CL1   172.16.10.50   "client" computer
+        └── ADT-DC1   172.16.10.40   second forest adatum.com (Lab 01-05 only)
+```
+
+Why a NAT? The nested VMs live on a private network. The NAT lets them reach the Internet through your pod, but nothing outside can reach them. Your lab can't break anyone else's lab.
+
+Why is SEA-CL1 a server and not Windows 11? One ISO, less RAM, and every Group Policy test in this course works the same on it. In the field, your clients run Windows 11; the GPO mechanics are identical.
+
+## Exercise 1: Get the Windows Server 2025 ISO
+
+1. Connect to your pod VM.
+2. Open **File Explorer** and check whether `C:\ISO` already contains a Windows Server 2025 ISO. If it does, skip to Exercise 2.
+3. Otherwise, open Microsoft Edge and go to the **Microsoft Evaluation Center**: <https://www.microsoft.com/evalcenter/download-windows-server-2025>
+4. Fill in the form and download the **ISO, 64-bit, English (United States)** edition.
+5. Create the folder `C:\ISO` and move the ISO into it.
+
+Question: why the evaluation edition? Because it runs 180 days without a product key. That's more than enough for the whole course.
+
+## Exercise 2: Run the build script
+
+1. Copy `New-AZ802LabVMs.ps1` from the course repository (`scripts` folder) to `C:\AZ802-Scripts` in your pod.
+2. Open **Windows PowerShell as administrator** and run:
+
+   ```powershell
+   Set-Location C:\AZ802-Scripts
+   Get-ChildItem *.ps1 | Unblock-File
+   .\New-AZ802LabVMs.ps1 -IsoPath (Get-ChildItem C:\ISO\*.iso | Select-Object -First 1).FullName
+   ```
+
+   If you use an AZERTY keyboard, add `-InputLocale fr-FR`.
+
+3. If the script says **Hyper-V installed, restart the pod**, run `Restart-Computer`, reconnect, and run the same command again.
+4. When asked, choose the **lab Administrator password**. Every nested VM uses it. Write it down.
+5. Wait. The script:
+   - creates the **AZ802** internal switch and the NAT,
+   - builds a **template disk** from the ISO (5–10 minutes),
+   - creates four VMs on **differencing disks** of that template,
+   - waits for each VM to finish setup and gives it its static IP address.
+
+Why differencing disks? Each VM only stores what's **different** from the template. Four servers take about 20 GB instead of 60 GB.
+
+## Exercise 3: Check your VMs
+
+1. In the pod, open **Hyper-V Manager**. You see SEA-DC1, SEA-DC2, SEA-SVR1 and SEA-CL1, all **Running**.
+2. Double-click **SEA-DC1** and sign in as `Administrator` with your lab password.
+3. In PowerShell on SEA-DC1, run:
+
+   ```powershell
+   Get-NetIPConfiguration
+   Test-Connection 172.16.10.1 -Count 2
+   Resolve-DnsName learn.microsoft.com -Server 8.8.8.8
+   ```
+
+   You should see the IP **172.16.10.10**, a reply from the gateway, and an answer from the Internet.
+
+4. Repeat the IP check on SEA-DC2, SEA-SVR1 and SEA-CL1.
+
+Question: why does `Resolve-DnsName learn.microsoft.com` without `-Server` fail on SEA-DC1 right now? Because its DNS server is itself (172.16.10.10), and the DNS role isn't installed yet. You'll fix that in Lab 01-01 when it becomes a domain controller.
+
+## Check yourself
+
+- [ ] Four VMs running, each with its planned IP
+- [ ] Each VM reaches 172.16.10.1 and the Internet
+- [ ] You know the lab Administrator password
+
+## Key takeaway
+
+You now have a private datacenter: four servers on an isolated network with Internet access through NAT. Every lab in this module starts from here.
+
+## Starting over
+
+To delete everything and start again:
+
+```powershell
+.\New-AZ802LabVMs.ps1 -Remove
+```
