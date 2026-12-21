@@ -13,16 +13,17 @@ In this course, you build everything yourself. Nothing is pre-installed. That's 
 
 Here's the big picture. Your pod VM is a Hyper-V host **inside** a Hyper-V host. We call this **nested virtualization**.
 
-```
-Dell R740 (physical host)
-└── WS25-VMnn  (your pod VM, Windows Server 2025, Hyper-V role)
-    └── Internal switch "AZ802" + NAT  172.16.10.0/24, gateway 172.16.10.1
-        ├── CAS-DC1   172.16.10.10   first domain controller of contoso.com
-        ├── CAS-DC2   172.16.10.11   second domain controller
-        ├── CAS-SVR1  172.16.10.21   member server
-        ├── CAS-CL1   172.16.10.50   "client" computer
-        └── ADT-DC1   172.16.10.40   second forest adatum.com (Lab 01-05 only)
-```
+![AZ-802 lab network: pod VM, NAT gateway, internal switch and nested VMs with their IP addresses](../../images/lab-network.svg)
+
+| VM | IP | Role |
+|---|---|---|
+| CAS-DC1 | 172.16.10.10 | First domain controller of contoso.com |
+| CAS-DC2 | 172.16.10.11 | Second domain controller |
+| CAS-SVR1 | 172.16.10.21 | Member server |
+| CAS-CL1 | 172.16.10.50 | "Client" computer |
+| ADT-DC1 | 172.16.10.40 | DC of the second forest adatum.com (Lab 01-05 only) |
+
+Every VM uses the mask **255.255.255.0** and the gateway **172.16.10.1** (your pod).
 
 Why a NAT? The nested VMs live on a private network. The NAT lets them reach the Internet through your pod, but nothing outside can reach them. Your lab can't break anyone else's lab.
 

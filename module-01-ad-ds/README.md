@@ -20,6 +20,8 @@ Labs 01-01 to 01-03 together cover the official **Lab 01: Implementing identity 
 
 Build it first with [Lab 00](../environment/trainee/00-lab-environment.md). At the end of this module you have:
 
+![AZ-802 lab network](../images/lab-network.svg)
+
 | VM | IP | Role |
 |---|---|---|
 | CAS-DC1 | 172.16.10.10 | DC contoso.com, DNS, all FSMO roles |

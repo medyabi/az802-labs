@@ -26,6 +26,8 @@ You build everything from scratch, inside your own pod VM, with **nested Hyper-V
 - Windows Server 2025 ISO (the 180-day evaluation is fine)
 - Script: [`scripts/New-AZ802LabVMs.ps1`](scripts/New-AZ802LabVMs.ps1) builds the network, a template disk and the VMs
 
+![AZ-802 lab network](images/lab-network.svg)
+
 Start with [Lab 00](environment/trainee/00-lab-environment.md).
 
 ## For maintainers
